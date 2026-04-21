@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- Basic page setup -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nova Tasks</title>
+
+    <!-- Font import for clean modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Main stylesheet -->
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Decorative glow background -->
+    <div class="background-glow"></div>
+
+    <!-- Main app container -->
+    <main class="app">
+      <!-- App title + subtitle + live clock -->
+      <header class="app__header">
+        <h1>Nova Tasks</h1>
+        <p>Simple task app I built for class.</p>
+        <p id="live-time" class="live-time"></p>
+      </header>
+
+      <!-- Quick stats dashboard -->
+      <section class="card dashboard" aria-label="Task dashboard">
+        <div class="stat">
+          <p class="stat__label">Active</p>
+          <p id="active-count" class="stat__value">0</p>
+        </div>
+        <div class="stat">
+          <p class="stat__label">Done</p>
+          <p id="done-count" class="stat__value">0</p>
+        </div>
+        <div class="stat">
+          <p class="stat__label">Streak</p>
+          <p id="streak-count" class="stat__value">0 days</p>
+        </div>
+      </section>
+
+      <!-- Task creation area -->
+      <section class="card composer">
+        <form id="task-form" class="composer__form">
+          <div class="composer__field-stack">
+            <!-- Task title input -->
+            <input
+              id="task-input"
+              class="composer__input"
+              type="text"
+              maxlength="140"
+              placeholder="Add a task..."
+              autocomplete="off"
+            />
+
+            <!-- Optional due date + reminder controls -->
+            <div class="composer__extras">
+              <label class="composer__date-label" for="task-due">
+                <span>Calendar</span>
+                <input id="task-due" class="composer__date" type="datetime-local" />
+              </label>
+              <label class="composer__reminder-label" for="task-reminder">
+                <span>Reminder</span>
+                <select id="task-reminder" class="composer__reminder">
+                  <option value="0">At due time</option>
+                  <option value="5">5 min before</option>
+                  <option value="15">15 min before</option>
+                  <option value="30">30 min before</option>
+                  <option value="60">1 hour before</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <!-- Submit new task -->
+          <button type="submit" class="button button--primary">Add</button>
+        </form>
+        <!-- Validation and reminder feedback message -->
+        <p id="form-hint" class="form-hint" aria-live="polite"></p>
+      </section>
+
+      <!-- Task list + filter controls -->
+      <section class="card">
+        <div class="toolbar">
+          <!-- Filter buttons -->
+          <div class="filters" id="filters">
+            <button class="button button--chip is-active" data-filter="all">All</button>
+            <button class="button button--chip" data-filter="active">Active</button>
+            <button class="button button--chip" data-filter="done">Done</button>
+          </div>
+          <!-- Remove completed tasks -->
+          <button id="clear-done" class="button button--ghost">Clear Done</button>
+        </div>
+
+        <!-- Tasks are rendered here by JavaScript -->
+        <ul id="task-list" class="task-list"></ul>
+
+        <!-- Empty state shown when there are no tasks -->
+        <p id="empty-state" class="empty-state">No tasks yet. Add one and get moving.</p>
+
+        <!-- Dynamic motivational text -->
+        <p id="motivation" class="motivation" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <!-- Main app logic -->
+    <script src="./script.js"></script>
+  </body>
+</html>
