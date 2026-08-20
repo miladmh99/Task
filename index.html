@@ -51,6 +51,7 @@
         <form id="task-form" class="composer__form">
           <div class="composer__field-stack">
             <!-- Task title input -->
+            <label class="sr-only" for="task-input">Task title</label>
             <input
               id="task-input"
               class="composer__input"
@@ -90,12 +91,35 @@
         <div class="toolbar">
           <!-- Filter buttons -->
           <div class="filters" id="filters">
-            <button class="button button--chip is-active" data-filter="all">All</button>
-            <button class="button button--chip" data-filter="active">Active</button>
-            <button class="button button--chip" data-filter="done">Done</button>
+            <button
+              type="button"
+              class="button button--chip is-active"
+              data-filter="all"
+              aria-pressed="true"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              class="button button--chip"
+              data-filter="active"
+              aria-pressed="false"
+            >
+              Active
+            </button>
+            <button
+              type="button"
+              class="button button--chip"
+              data-filter="done"
+              aria-pressed="false"
+            >
+              Done
+            </button>
           </div>
           <!-- Remove completed tasks -->
-          <button id="clear-done" class="button button--ghost">Clear Done</button>
+          <button id="clear-done" type="button" class="button button--ghost">
+            Clear Done
+          </button>
         </div>
 
         <!-- Tasks are rendered here by JavaScript -->

@@ -18,7 +18,8 @@ const formHint = document.querySelector("#form-hint");
 const STORAGE_KEY = "nova-tasks-v1";
 const STREAK_KEY = "nova-task-streak-v1";
 const HOUR_MS = 1000 * 60 * 60;
-const DAY_MS = 1000 * 60 * 60 * 24;
+// Browser timers become unreliable above the signed 32-bit timeout limit.
+const MAX_TIMEOUT_MS = 2_147_000_000;
 const MOTIVATION_QUOTES = [
   "One task at a time. You got this.",
   "Quick win first, big win next.",
@@ -78,6 +79,19 @@ form.addEventListener("submit", (event) => {
   }
   if (dueInput) dueInput.classList.remove("is-invalid");
 
+  if (dueAt) {
+    const remindAt = dueAt - reminderOffsetMinutes * 60 * 1000;
+    if (remindAt <= Date.now()) {
+      dueInput.classList.add("is-invalid");
+      setFormHint("Choose a later date and time for that reminder.");
+      return;
+    }
+
+    // Notification permission must be requested from a user action. The app
+    // still shows an in-page reminder if permission is not granted.
+    requestNotificationPermission();
+  }
+
   tasks.unshift({
     id: crypto.randomUUID(),
     title,
@@ -102,7 +116,11 @@ filters.addEventListener("click", (event) => {
 
   filter = button.dataset.filter;
   [...filters.children].forEach((node) => node.classList.remove("is-active"));
+  [...filters.children].forEach((node) =>
+    node.setAttribute("aria-pressed", "false"),
+  );
   button.classList.add("is-active");
+  button.setAttribute("aria-pressed", "true");
   render();
 });
 
@@ -167,7 +185,12 @@ function render() {
       (task) => `
       <li class="task-item ${task.done ? "done" : ""} ${getDueState(task, now)}" data-id="${task.id}">
         <div class="task-item__left">
-          <input class="task-item__check" type="checkbox" ${task.done ? "checked" : ""} />
+          <input
+            class="task-item__check"
+            type="checkbox"
+            aria-label="Mark task complete"
+            ${task.done ? "checked" : ""}
+          />
           <div class="task-item__text">
             <div class="task-item__title">${escapeHtml(task.title)}</div>
             <div class="task-item__time">${formatTaskTime(task.createdAt)}</div>
@@ -178,7 +201,11 @@ function render() {
             }
           </div>
         </div>
-        <button class="task-item__delete" type="button">Delete</button>
+        <button
+          class="task-item__delete"
+          type="button"
+          aria-label="Delete task"
+        >Delete</button>
       </li>
     `,
     )
@@ -218,7 +245,10 @@ function loadTasks() {
         createdAt: Number.isFinite(Number(task.createdAt))
           ? Number(task.createdAt)
           : Date.now(),
-        dueAt: Number.isFinite(Number(task.dueAt)) ? Number(task.dueAt) : null,
+        dueAt:
+          task.dueAt !== null && Number.isFinite(Number(task.dueAt))
+            ? Number(task.dueAt)
+            : null,
         reminderOffsetMinutes: Number.isFinite(Number(task.reminderOffsetMinutes))
           ? Number(task.reminderOffsetMinutes)
           : 0,
@@ -353,11 +383,21 @@ function scheduleReminder(task) {
   const delay = remindAt - Date.now();
 
   clearReminder(task.id);
-  if (delay <= 0) return;
+  if (delay <= 0) {
+    triggerReminder(task.id);
+    return;
+  }
 
   const timeoutId = window.setTimeout(() => {
-    triggerReminder(task.id);
-  }, delay);
+    const latestTask = tasks.find((item) => item.id === task.id);
+    if (!latestTask) return;
+
+    if (Date.now() >= remindAt) {
+      triggerReminder(task.id);
+    } else {
+      scheduleReminder(latestTask);
+    }
+  }, Math.min(delay, MAX_TIMEOUT_MS));
 
   reminderTimers.set(task.id, timeoutId);
 }
@@ -384,20 +424,20 @@ function triggerReminder(taskId) {
   persistAndRender();
 }
 
-// Browser notification permission + send behavior.
-async function sendNotification(message) {
+// Ask for notification access only while handling the form submission click.
+function requestNotificationPermission() {
+  if (!("Notification" in window) || Notification.permission !== "default") {
+    return;
+  }
+  void Notification.requestPermission();
+}
+
+// Send a browser notification when permission was previously granted.
+function sendNotification(message) {
   if (!("Notification" in window)) return;
 
   if (Notification.permission === "granted") {
     new Notification("Nova Tasks", { body: message });
-    return;
-  }
-
-  if (Notification.permission === "default") {
-    const permission = await Notification.requestPermission();
-    if (permission === "granted") {
-      new Notification("Nova Tasks", { body: message });
-    }
   }
 }
 
@@ -441,7 +481,9 @@ function renderMotivation() {
 // Increment streak if user completed at least one task today.
 function registerCompletion() {
   const today = getDayStamp(new Date());
-  const yesterday = getDayStamp(new Date(Date.now() - DAY_MS));
+  const yesterdayDate = new Date();
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = getDayStamp(yesterdayDate);
 
   if (streak.lastCompletedDay === today) return;
 
